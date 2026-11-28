@@ -26,6 +26,7 @@ data class Settings(
     val wearableAddress: String = "",
     val wearableName: String = "",
     val wearableId: String = "",
+    val smsAllSenders: Boolean = false,
 ) {
     companion object {
         /** Setup defaults only; legacy decoding must preserve missing/disabled choices. */
@@ -176,13 +177,17 @@ object SmsPolicy {
     fun normalize(sender: String): String = sender.trim().lowercase()
         .replace(Regex("[\\s()\\-]"), "")
 
-    fun permits(sender: String, allowlist: String): Boolean {
-        val normalized = normalize(sender)
-        return normalized.isNotBlank() && allowlist.lineSequence()
-            .map(::normalize).filter { it.isNotBlank() && it != "*" }.any { it == normalized }
-    }
+    const val MAX_SENDERS_LENGTH = 2000
 
-    // Defense in depth only; the allowlist and body opt-in are the primary controls.
+    private fun selected(allowlist: String) = allowlist.lineSequence()
+        .map(::normalize).filter { it.isNotBlank() && it != "*" }
+
+    fun hasSelectedSender(allowlist: String) = selected(allowlist).any()
+
+    fun permits(sender: String, settings: Settings): Boolean = sender.isNotBlank() &&
+        (settings.smsAllSenders || normalize(sender) in selected(settings.smsSenders))
+
+    // Defense in depth in addition to explicit body sharing consent.
     fun safeBody(text: String): String {
         val sensitive = Regex(
             "(?i)\\b(otp|verification|verify|password|passcode|security code|pin|overovac|ověřovac|heslo)\\b|\\b\\d{4,8}\\b",

@@ -70,7 +70,7 @@ class Store(context: Context, name: String = "seniorlink") : SQLiteOpenHelper(co
             else -> settings.wearableId
         })
         require(next.role == settings.role || settings.role == Role.UNSET)
-        require(next.smsSenders.length <= 2000 && next.telegramChat.length <= 100)
+        require(next.smsSenders.length <= SmsPolicy.MAX_SENDERS_LENGTH && next.telegramChat.length <= 100)
         require(next.wearableName.length <= 80 && (next.wearableAddress.isEmpty() ||
             Regex("[0-9A-F]{2}(:[0-9A-F]{2}){5}").matches(next.wearableAddress)))
         require(!next.wearable || next.wearableAddress.isNotEmpty())
@@ -80,7 +80,7 @@ class Store(context: Context, name: String = "seniorlink") : SQLiteOpenHelper(co
             localEvents(localId).forEach { event ->
                 val withdraw = !next.allows(event.kind) ||
                     (event.kind == Kind.WEARABLE && old.wearableAddress != next.wearableAddress) ||
-                    (event.kind == Kind.SMS && (old.smsBodies != next.smsBodies || old.smsSenders != next.smsSenders))
+                    (event.kind == Kind.SMS && (old.smsBodies != next.smsBodies || !SmsPolicy.permits(event.sender.orEmpty(), next)))
                 if (withdraw) db.delete("events", "source=? AND sequence=?", arrayOf(localId, event.sequence.toString()))
             }
             if (!next.telegram || old.telegramChat != next.telegramChat) db.delete("telegram", null, null)
@@ -129,7 +129,7 @@ class Store(context: Context, name: String = "seniorlink") : SQLiteOpenHelper(co
             val seq = latest(source) + 1
             saved = event.copy(sequence = seq)
             if (saved.kind == Kind.SMS) {
-                require(SmsPolicy.permits(saved.sender.orEmpty(), settings.smsSenders))
+                require(SmsPolicy.permits(saved.sender.orEmpty(), settings))
                 saved = saved.copy(body = if (settings.smsBodies) saved.body?.let(SmsPolicy::safeBody) else null)
             }
             saved.validate()

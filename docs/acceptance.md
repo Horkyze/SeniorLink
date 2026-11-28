@@ -167,7 +167,11 @@ The emulator tests do not establish manufacturer-specific battery behavior.
 
 ## SMS and Telegram
 
-- Test a permitted sender, a non-permitted sender, and a multipart SMS.
+- In Selected senders, pick a contact phone number and type another number. Test
+  that both match, a different number is excluded, and a multipart SMS arrives once.
+- In All senders, verify that a new SMS from an unlisted number arrives. Switch
+  back to Selected senders and check that newly excluded SMS disappear from the
+  sharing phone and stop reaching caregivers. Check Pause in both modes.
 - With bodies disabled, only sender/timestamp should be stored and shared.
 - With bodies enabled, test a benign body and a likely verification code.
   Do not treat the heuristic as complete protection.

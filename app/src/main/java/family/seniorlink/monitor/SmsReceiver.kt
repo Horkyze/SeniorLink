@@ -17,7 +17,7 @@ class SmsReceiver : BroadcastReceiver() {
         val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent)
         if (messages.isNullOrEmpty()) return
         val sender = messages.first().originatingAddress ?: return
-        if (messages.any { it.originatingAddress != sender } || !SmsPolicy.permits(sender, settings.smsSenders)) return
+        if (messages.any { it.originatingAddress != sender } || !SmsPolicy.permits(sender, settings)) return
         val pending = goAsync()
         val session = MonitorService.sessionToken
         app.scope.launch {

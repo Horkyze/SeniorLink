@@ -130,8 +130,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         savingSettings.value = true
         action {
             try {
-                require(!settings.sms || settings.smsSenders.lineSequence().any { it.isNotBlank() && it.trim() != "*" }) {
-                    "Add at least one exact SMS sender before enabling SMS."
+                require(!settings.sms || settings.smsAllSenders || SmsPolicy.hasSelectedSender(settings.smsSenders)) {
+                    "Add a contact or enter a sender, or choose All senders."
                 }
                 require(!settings.wearable || android.bluetooth.BluetoothAdapter.checkBluetoothAddress(settings.wearableAddress)) {
                     "Choose a Bluetooth wearable before enabling wearable sharing."

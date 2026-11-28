@@ -153,6 +153,24 @@ class StoreTest {
         }
     }
 
+    @Test fun `narrowing all senders withdraws excluded SMS and their queued copies`() {
+        sharer().use { db ->
+            db.updateSettings(db.settings.copy(sms = true, smsAllSenders = true, telegram = true), source)
+            val sms = Event(0, Kind.SMS, now, sender = "Clinic", body = "Private text")
+            val kept = db.append(source, sms, now)
+            assertNull(kept.body)
+            db.append(source, sms.copy(sender = "+15550100000"), now)
+            inbox().use { receiver ->
+                receiver.commit(db.batch(source, 0, now), now)
+                assertEquals(2, receiver.recent(now).size)
+            }
+            db.updateSettings(db.settings.copy(smsAllSenders = false, smsSenders = "Clinic"), source)
+            assertEquals(listOf(kept), db.batch(source, 0, now).events)
+            assertEquals(1L, db.pendingTelegram())
+            assertEquals(2L, db.latest(source))
+        }
+    }
+
     @Test fun `wearable summaries sync durably and consent withdrawal removes local history and forwarding`() {
         sharer().use { db ->
             db.updateSettings(db.settings.copy(wearable = true, wearableName = "Fit3", wearableAddress = "AA:BB:CC:DD:EE:FF", telegram = true), source)

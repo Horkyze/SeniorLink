@@ -1,5 +1,42 @@
 # Verification
 
+## Release packaging for 0.1.15 (28 November 2026)
+
+- The packaged APK reports version 0.1.15 and version code 16. All 46 core and
+  98 Android JVM tests passed. Lint reported zero errors and 17 warnings.
+- Restored the 0.1.14 APK from the archive and matched its SHA-256 to the
+  published GitHub asset digest. Both APKs passed signature verification with
+  certificate SHA-256
+  `7e4f9088dfb6e1a7175ed42dc7a9d1f32717a21d28165cead7b6adfa04cbc302`.
+- Installed and opened 0.1.14 on the Android 17 ARM64 emulator, then updated
+  in place to 0.1.15. The new version opened and its saved settings file
+  matched the one from before the update.
+- Four targeted instrumentation tests passed on 0.1.15, covering SMS permission
+  denial, Pause and the in-app update controls.
+- All 12 native libraries matched 0.1.14 byte for byte. The APK passed the
+  ABI and alignment checks. Reconstructing it from the seven archive parts in
+  an isolated directory produced SHA-256
+  `719b71bba54bc48074eb8f6559f46bae3ebc126913051c74466022d98ede6af2`.
+
+### Incoming SMS sender choices (feature build, 28 November 2026)
+
+- All 46 core and 98 Android JVM tests passed. Coverage includes decoding older
+  sender settings, exact matching, a caregiver inbox receiving SMS from all
+  senders, and withdrawal of excluded events and pending Telegram jobs.
+- On an Android 17 ARM64 emulator, saved All senders, granted SMS permission
+  and injected two synthetic incoming SMS. Both were stored with their bodies
+  omitted, including the message from a number outside the selected list.
+- Switched to Selected senders and used the Android system contact picker to
+  add a second number. Saving kept the prior SMS from the listed number and
+  removed the one from the unlisted number. Sent another SMS from the unlisted
+  number and one from the newly picked number. Only the latter was stored.
+- The targeted live-settings instrumentation test passed on the emulator. It
+  covers denial of SMS permission and pausing during a settings change.
+- Debug and instrumentation APKs built. Lint reported zero errors and 17
+  warnings. The APK signature matches the recorded 0.1.14 signing certificate.
+  APK native-library and alignment checks passed. Physical two-phone
+  SMS delivery remains an acceptance check.
+
 ## Release packaging — 0.1.14 (11 November 2026)
 
 - Version 0.1.14 (version code 15) passes **46 core and 97 Android JVM tests**,

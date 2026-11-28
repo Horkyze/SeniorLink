@@ -135,7 +135,7 @@ internal fun SeniorScreen(model: MainViewModel, updates: UpdateViewModel) {
                         }
                     }
                     Panel("Visible and voluntary") {
-                        Text("The sharing phone approves every caregiver. Location, unlock activity and selected SMS each have their own switch.")
+                        Text("The sharing phone approves every caregiver. Location, unlock activity and incoming SMS each have their own switch.")
                         Text("Background updates are on by default after connecting. You can pause them in Settings. Both phones must be reachable. This is not an emergency response service.")
                         Text("Use Android app settings → Storage → Clear data to reset the role and identity. Resetting requires pairing again.")
                     }
@@ -281,11 +281,9 @@ private fun SharingSettings(state: ScreenState, saving: Boolean, telegramStatus:
             "Best-effort Android unlock broadcasts, not a complete audit log.")
         Toggle("Share location", draft.location, { change(draft.copy(location = it)) }, !saving,
             "Approximately every 15 minutes when Android provides a fix. Network location is preferred to reduce battery use; GPS is a fallback.")
-        Toggle("Share incoming SMS from selected senders", draft.sms, { change(draft.copy(sms = it)) }, !saving)
+        Toggle("Share incoming SMS", draft.sms, { change(draft.copy(sms = it)) }, !saving)
         if (draft.sms) {
-            OutlinedTextField(draft.smsSenders, { change(draft.copy(smsSenders = it.take(2000))) },
-                label = { Text("Exact senders, one per line") }, enabled = !saving, modifier = Modifier.fillMaxWidth())
-            Note("Use full numbers, including country code, or exact sender names. Wildcards are not accepted.")
+            SmsSenderSettings(draft, !saving, change, model::message)
             Toggle("Also share SMS message bodies", draft.smsBodies, { change(draft.copy(smsBodies = it)) }, !saving,
                 "Bodies can contain private conversations and banking details. Likely codes are withheld, but filtering cannot detect every secret.")
         }

@@ -125,10 +125,18 @@ class ProtocolTest {
         assertFalse(acknowledged)
     }
 
-    @Test fun `SMS requires exact allowlist and suppresses likely secrets`() {
-        assertTrue(SmsPolicy.permits("+420 123-456", "+420123456\nBank"))
-        assertFalse(SmsPolicy.permits("+421123456", "+420123456"))
-        assertFalse(SmsPolicy.permits("Bank", "*"))
+    @Test fun `selected SMS senders match exactly and likely secrets are suppressed`() {
+        val settings = Wire.json.decodeFromString<Settings>("""{"sms":true,"smsSenders":"+420123456"}""")
+        assertFalse(settings.smsAllSenders)
+        assertTrue(SmsPolicy.permits("+420 123-456", settings))
+        assertFalse(SmsPolicy.permits("+421123456", settings))
+        assertFalse(SmsPolicy.permits("Bank", settings.copy(smsSenders = "*")))
+        assertFalse(SmsPolicy.permits("Bank", settings.copy(smsSenders = "")))
+        assertFalse(SmsPolicy.hasSelectedSender(" - \n * "))
+        val all = settings.copy(smsAllSenders = true, smsSenders = "")
+        assertTrue(SmsPolicy.permits("Bank", all))
+        assertTrue(SmsPolicy.permits("+15550100000", all))
+        assertFalse(SmsPolicy.permits(" ", all))
         assertEquals("[Sensitive-looking message body withheld]", SmsPolicy.safeBody("Your code is 123456"))
         assertEquals("Lunch at noon", SmsPolicy.safeBody("Lunch at noon"))
         assertFalse(Settings().sms)
