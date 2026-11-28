@@ -146,7 +146,8 @@ internal fun HeartRateCard(snapshot: WearableSnapshot, now: Long) {
 
 @Composable
 internal fun DeviceBatteries(state: ScreenState, source: String?, snapshot: WearableSnapshot, now: Long,
-    compact: Boolean = false, onPhone: (() -> Unit)? = null, onWatch: (() -> Unit)? = null) {
+    compact: Boolean = false, onPhone: (() -> Unit)? = null, onWatch: (() -> Unit)? = null,
+    belowPhone: @Composable () -> Unit = {}) {
     val watch = snapshot.values.firstOrNull { it.metric == WearableMetric.BATTERY }
     val phoneMissing = when {
         state.settings.role == Role.SHARER && !state.settings.phoneBattery ->
@@ -160,6 +161,7 @@ internal fun DeviceBatteries(state: ScreenState, source: String?, snapshot: Wear
         "Choose a wearable and enable Share wearable readings in Settings."
         else "No battery reading. Some watches do not share battery over Bluetooth."
     key(source) { PhoneBatteryCard(phoneBatteryEvents(state, source), now, phoneMissing, compact, onPhone) }
+    belowPhone()
     BatteryCard("Smartwatch", R.drawable.ic_watch_outline, watch?.value?.roundToInt(), watch?.receivedAt, now, "",
         watchMissing, Modifier.fillMaxWidth(), compact, onWatch)
 }

@@ -40,7 +40,7 @@ internal fun DailyDashboard(
     screen: ScreenState, live: WearableState, activity: ActivityState, source: String?,
     onSource: (String) -> Unit, onDay: (LocalDate) -> Unit, onToday: () -> Unit, onOpen: (Kind?) -> Unit,
     onLatest: (Kind, Long?) -> Unit,
-    running: Boolean, enabled: Boolean, status: String, locationDeferred: Boolean, onCheckIn: () -> Unit,
+    running: Boolean, enabled: Boolean, status: String, locationDeferred: Boolean, onCheckIn: () -> Unit, messagesTile: @Composable () -> Unit,
 ) {
     val sharer = screen.settings.role == Role.SHARER
     val peer = screen.peers.firstOrNull { it.id == source }
@@ -81,7 +81,8 @@ internal fun DailyDashboard(
         CompactHeart(snapshot, now) { onLatest(Kind.WEARABLE, snapshot.values.firstOrNull { it.metric == WearableMetric.HEART_RATE }?.receivedAt) }
         DeviceBatteries(screen, source, snapshot, now, compact = true,
             onPhone = { onLatest(Kind.PHONE_BATTERY, screen.phoneBatteries.firstOrNull { it.source == source }?.event?.occurredAt) },
-            onWatch = { onLatest(Kind.WEARABLE, snapshot.values.firstOrNull { it.metric == WearableMetric.BATTERY }?.receivedAt) })
+            onWatch = { onLatest(Kind.WEARABLE, snapshot.values.firstOrNull { it.metric == WearableMetric.BATTERY }?.receivedAt) },
+            belowPhone = { if (screen.settings.role == Role.CAREGIVER) messagesTile() })
         val day = activity.day?.takeIf { it.source == source }
         DayNavigation(day, activity.request.date ?: LocalDate.now(), onDay, onToday)
         if (activity.error) Text("Saved activity could not be loaded. Reopen this screen to retry.")

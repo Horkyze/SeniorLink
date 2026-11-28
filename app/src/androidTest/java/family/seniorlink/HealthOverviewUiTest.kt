@@ -170,7 +170,7 @@ class HealthOverviewUiTest {
         show {
             family.seniorlink.dashboard.DailyDashboard(visible.value, live.value,
                 family.seniorlink.dashboard.ActivityState(), source, {}, {}, {}, {}, { _, _ -> },
-                false, false, "", false, {})
+                false, false, "", false, {}, {})
         }
         compose.onNodeWithTag("heart-graph", useUnmergedTree = true).assertDoesNotExist()
         // A real incoming timestamp is later than the screen's initial clock.

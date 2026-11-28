@@ -1,5 +1,35 @@
 # Verification
 
+## Release packaging for 0.1.16 (28 November 2026)
+
+- The APK reports version 0.1.16 and version code 17. All 46 core and 98
+  Android JVM tests passed. Lint reported zero errors and 17 warnings.
+- Verified the 0.1.15 APK against its published GitHub digest, selected the
+  caregiver role on that version, and updated in place to 0.1.16 on an Android
+  17 ARM64 emulator. The caregiver settings file matched after the update.
+- Three targeted UI tests passed on the packaged build, covering the Messages
+  inbox, daily summary navigation and live readings on the dashboard.
+- Both APKs passed signature verification with certificate SHA-256
+  `7e4f9088dfb6e1a7175ed42dc7a9d1f32717a21d28165cead7b6adfa04cbc302`.
+  All 12 native libraries matched 0.1.15 byte for byte. The APK passed
+  the ABI and alignment checks.
+- Reconstructing the APK from the seven archive parts in an isolated
+  directory produced SHA-256
+  `a3b665f85453e1be3f6246573af472b6856dd53ccf16d01773db3d0bbb79cc9c`.
+
+### Caregiver Messages tile (feature build, 28 November 2026)
+
+- On the Android 17 ARM64 emulator, opened the tile with an empty inbox,
+  received synthetic SMS from two senders, and read a prior-day message with
+  its body withheld. A new SMS appeared while the sender conversation was open.
+  Switching family phones showed the other phone’s inbox. Removing that phone
+  closed the inbox. These UI checks used received-event fixtures.
+- The daily summary navigation test and live readings dashboard test also
+  passed. All 46 core and 98 Android JVM tests passed. Lint reported zero
+  errors and 17 warnings, and APK native packaging checks passed.
+- The local APK passed signature verification with the same certificate as
+  published 0.1.15. Physical two-phone SMS delivery was not exercised.
+
 ## Release packaging for 0.1.15 (28 November 2026)
 
 - The packaged APK reports version 0.1.15 and version code 16. All 46 core and

@@ -46,6 +46,7 @@ import family.seniorlink.updates.UpdateSettings
 import family.seniorlink.ui.CalmTheme
 import family.seniorlink.ui.CalmAppBar
 import family.seniorlink.ui.CalmNavigation
+import family.seniorlink.dashboard.MessagesTile
 import family.seniorlink.dashboard.DailyDashboard
 import family.seniorlink.dashboard.ActivityDetails
 import family.seniorlink.wearable.WearableContent
@@ -153,7 +154,8 @@ internal fun SeniorScreen(model: MainViewModel, updates: UpdateViewModel) {
                             onLatest = model.activityBrowser::openLatest,
                             enabled = enabledRole == state.settings.role,
                             status = if (state.settings.role == Role.SHARER) monitorStatus else peerStatus[summarySource].orEmpty(),
-                            locationDeferred = locationDeferred, onCheckIn = model::checkIn)
+                            locationDeferred = locationDeferred, onCheckIn = model::checkIn,
+                            messagesTile = { key(family?.id) { MessagesTile(model.app.store, family) } })
                         1 -> LocationContent(mapState, running, locationSource, locationSequence,
                             onSettings = { tab = 3 },
                             onSelectLocation = { scope.launch { scroll.animateScrollTo(0) } })

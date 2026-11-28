@@ -294,6 +294,19 @@ class Store(context: Context, name: String = "seniorlink") : SQLiteOpenHelper(co
             arrayOf(source, Kind.PHONE_BATTERY.name, (now - RETENTION_MS).toString()),
         ).use { c -> if (c.moveToFirst()) StoredEvent(source, Wire.json.decodeFromString<Event>(c.getString(0))) else null }
 
+    /** SMS for one paired sharing phone across all retained days, newest first. */
+    @Synchronized internal fun receivedSms(source: String, latestOnly: Boolean, now: Long = System.currentTimeMillis()): List<Event> {
+        if (settings.role != Role.CAREGIVER) return emptyList()
+        val limit = if (latestOnly) " LIMIT 1" else ""
+        return readableDatabase.rawQuery(
+            "SELECT json FROM events JOIN peers ON peers.id=events.source " +
+                "WHERE source=? AND kind=? AND storedAt>=? ORDER BY occurredAt DESC,sequence DESC" + limit,
+            arrayOf(source, Kind.SMS.name, (now - RETENTION_MS).toString()),
+        ).use { cursor -> buildList {
+            while (cursor.moveToNext()) add(Wire.json.decodeFromString<Event>(cursor.getString(0)))
+        } }
+    }
+
     /** Retained battery timeline, independent of mixed activity and other sources. */
     @Synchronized fun phoneBatteries(source: String, now: Long = System.currentTimeMillis()): List<StoredEvent> =
         readableDatabase.rawQuery(

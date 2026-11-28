@@ -6,8 +6,8 @@ Caregivers open the same app on their own phones to see check-ins, recent phone
 activity, locations, incoming SMS and readings from compatible wearables. Updates
 travel over an encrypted phone-to-phone connection; you don't need to run a server.
 
-**[Download the Android app](https://github.com/Horkyze/SeniorLink/releases/tag/v0.1.15)**
-· [Release notes](docs/releases/v0.1.15.md)
+**[Download the Android app](https://github.com/Horkyze/SeniorLink/releases/tag/v0.1.16)**
+· [Release notes](docs/releases/v0.1.16.md)
 · [Wearable setup](docs/wearables.md)
 · [Build from source](#building-and-contributing)
 
@@ -20,7 +20,13 @@ independently on their own phones.
 This is an early **family pilot**, not a medical device or emergency-response
 service. It does not send emergency alerts or guarantee continuous monitoring.
 
-## What's new in 0.1.15
+## What's new in 0.1.16
+
+Caregivers can open **Updates → Messages**, directly below **Phone battery**,
+to read shared SMS by sender. The tile appears even before the first message
+arrives. Update the caregiver phone to use it. The sharing phone can stay on 0.1.15.
+
+### Previous SMS sender choices (0.1.15)
 
 On the sharing phone, **Settings → Share incoming SMS** now lets you choose
 **All senders** or **Selected senders**. Pick contact numbers or enter them
@@ -110,7 +116,7 @@ the selected wearable exposes standard Bluetooth battery data; otherwise it show
 **Unknown**. One wearable is selected per sharing phone; caregivers can switch
 between family phones. Physical Galaxy Fit3 battery support is still unverified.
 
-Version 0.1.15 uses sync protocol 3 and can sync directly with 0.1.7–0.1.14. All paired
+Version 0.1.16 uses sync protocol 3 and can sync directly with 0.1.7–0.1.15. All paired
 phones must use **0.1.7 or newer**; 0.1.6 and older cannot sync with these versions. The
 published APK uses the same signing key as earlier releases; update in place to
 preserve identity, pairing and history.
@@ -121,7 +127,7 @@ You need **Android 8.0 or newer** on the sharing phone and every caregiver phone
 Both roles use the same APK (the Android installation file).
 
 1. **Install SeniorLink on each phone.** Open the release page above, download
-   **SeniorLink-0.1.15-debug.apk** from **Assets**, and open it.
+   **SeniorLink-0.1.16-debug.apk** from **Assets**, and open it.
    Android may ask you to allow installation from the browser or file app.
 2. **Choose each phone's role.** Your family member chooses **Share my information**;
    everyone receiving updates chooses **I'm a caregiver**. New sharing setups select
@@ -155,9 +161,9 @@ when a sharing phone is connected. Turn it off to pause background receiving;
 opening the caregiver app still fetches updates. This does not collect any of
 the caregiver's own information.
 
-**Updating an existing installation?** Install 0.1.15. It can sync directly with
-0.1.7–0.1.14, but paired phones running 0.1.6 or older must also be updated. The published
-APK uses the same signing key as versions 0.1.0–0.1.14, so install it as an update
+**Updating an existing installation?** Install 0.1.16. It can sync directly with
+0.1.7–0.1.15, but paired phones running 0.1.6 or older must also be updated. The published
+APK uses the same signing key as versions 0.1.0–0.1.15, so install it as an update
 without uninstalling to keep pairing and history. Versions 0.1.3 onward check for
 updates when opened; 0.1.5 onward also offers **Settings → App updates → Check for updates**.
 If an older version's direct download is blocked, open the release page above
@@ -195,6 +201,11 @@ Turn on **Also share SMS message bodies** if caregivers should see the text, the
 tap **Save settings**. Likely verification codes are withheld even with bodies on.
 Existing installations keep their selected senders. This choice applies on the
 sharing phone and uses the existing caregiver update format.
+
+On the caregiver phone, open **Updates** and tap **Messages** directly
+below **Phone battery**. Choose a sender to read their shared SMS across all
+retained days. The tile also appears before the first shared SMS arrives.
+Use the family phone selector at the top of Updates to switch inboxes.
 
 ### Connect a wearable
 
@@ -374,7 +385,7 @@ also be restored without an Android toolchain using Python 3:
 python3 scripts/unpack-pilot.py
 ```
 
-This reconstructs and checksum-verifies `dist/SeniorLink-0.1.15-debug.apk`.
+This reconstructs and checksum-verifies `dist/SeniorLink-0.1.16-debug.apk`.
 The archive parts are not themselves installable. Full APKs, signing material and
 build output remain ignored. CI builds an APK and uploads test reports; it does
 not publish a release automatically.

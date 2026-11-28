@@ -136,6 +136,57 @@ class DailySummaryUiTest {
         }
     }
 
+    @Test fun messagesTileShowsRetainedConversationsAndUpdatesForOnlyTheSelectedPhone() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("seniorlink.dashboardFixture") == "true")
+        val app = compose.activity.application as SeniorApp
+        val model = ViewModelProvider(compose.activity)[MainViewModel::class.java]
+        compose.waitUntil(15_000) { model.screen.value.ready }
+        assumeTrue(app.store.settings.role in listOf(Role.UNSET, Role.CAREGIVER) && app.store.peers().isEmpty())
+        if (app.store.settings.role == Role.UNSET) app.store.updateSettings(Settings(role = Role.CAREGIVER), app.publicId)
+        val source = "e".repeat(64)
+        val other = "f".repeat(64)
+        val now = System.currentTimeMillis()
+        fun receive(id: String, vararg events: Event) {
+            val through = events.last().sequence
+            app.store.commit(Batch(source = id, through = through, latest = through, earliest = 1, events = events.toList()), now)
+        }
+        try {
+            app.store.addPeer(source, "Family A", app.publicId)
+            app.store.addPeer(other, "Family B", app.publicId)
+            receive(other, Event(1, Kind.SMS, now, sender = "Clinic", body = "Other phone only"))
+            compose.waitUntil(10_000) { model.screen.value.peers.size == 2 }
+            compose.onNodeWithTag("messages-tile").performScrollTo().performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("No shared messages yet.").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Other phone only").assertDoesNotExist()
+
+            receive(source, Event(1, Kind.SMS, now - 86_400_000, sender = "Clinic"),
+                Event(2, Kind.SMS, now - 60_000, sender = "Library", body = "Book available"),
+                Event(3, Kind.SMS, now, sender = "Clinic", body = "See you today"))
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("See you today").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Clinic").performClick()
+            compose.onNodeWithText("Message body not shared").assertIsDisplayed()
+            compose.onNodeWithText("See you today").assertIsDisplayed()
+            compose.onNodeWithText("Book available").assertDoesNotExist()
+            receive(source, Event(4, Kind.SMS, now + 1, sender = "Clinic", body = "New arrival"))
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("New arrival").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Back").performClick()
+            compose.onNodeWithText("Library").assertExists()
+            compose.onNodeWithText("Close").performClick()
+            compose.onNodeWithTag("summary-family").performScrollTo().performClick()
+            compose.onNodeWithText("Family B").performClick()
+            compose.onNodeWithTag("messages-tile").performScrollTo().performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Other phone only").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("New arrival").assertDoesNotExist()
+            app.store.removePeer(other)
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Close").fetchSemanticsNodes().isEmpty() }
+            compose.onNodeWithText("Other phone only").assertDoesNotExist()
+        } finally {
+            compose.runOnUiThread { MonitorService.pause(app) }
+            app.store.removePeer(source)
+            app.store.removePeer(other)
+        }
+    }
+
     private fun screenshot(name: String) {
         if (Build.VERSION.SDK_INT < 29) return
         compose.waitForIdle()
