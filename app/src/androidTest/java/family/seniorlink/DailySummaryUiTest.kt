@@ -146,6 +146,8 @@ class DailySummaryUiTest {
         val source = "e".repeat(64)
         val other = "f".repeat(64)
         val now = System.currentTimeMillis()
+        val contactFixture = InstrumentationRegistry.getArguments().getString("seniorlink.contactFixture") == "true"
+        val library = if (contactFixture) "+12025550143" else "Library"
         fun receive(id: String, vararg events: Event) {
             val through = events.last().sequence
             app.store.commit(Batch(source = id, through = through, latest = through, earliest = 1, events = events.toList()), now)
@@ -160,17 +162,34 @@ class DailySummaryUiTest {
             compose.onNodeWithText("Other phone only").assertDoesNotExist()
 
             receive(source, Event(1, Kind.SMS, now - 86_400_000, sender = "Clinic"),
-                Event(2, Kind.SMS, now - 60_000, sender = "Library", body = "Book available"),
+                Event(2, Kind.SMS, now - 60_000, sender = library, body = "Book available"),
                 Event(3, Kind.SMS, now, sender = "Clinic", body = "See you today"))
             compose.waitUntil(10_000) { compose.onAllNodesWithText("See you today").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText("Clinic").performClick()
+            compose.onNodeWithText("Message body not shared").assertExists()
+            compose.onNodeWithText("Book available").assertExists()
+            compose.onNodeWithText("See you today").performClick()
             compose.onNodeWithText("Message body not shared").assertIsDisplayed()
             compose.onNodeWithText("See you today").assertIsDisplayed()
             compose.onNodeWithText("Book available").assertDoesNotExist()
             receive(source, Event(4, Kind.SMS, now + 1, sender = "Clinic", body = "New arrival"))
             compose.waitUntil(10_000) { compose.onAllNodesWithText("New arrival").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Back").performClick()
-            compose.onNodeWithText("Library").assertExists()
+            compose.onNodeWithText(library, substring = true).assertExists()
+            if (contactFixture) {
+                val toggle = compose.onNodeWithText("Show names from this phone’s contacts")
+                toggle.assertIsOn()
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithText("Synthetic Library · $library").fetchSemanticsNodes().isNotEmpty()
+                }
+                toggle.performClick()
+                compose.onNodeWithText(library).assertExists()
+                compose.onNodeWithText("Close").performClick()
+                compose.onNodeWithTag("messages-tile").performScrollTo().performClick()
+                toggle.assertIsOff().performClick()
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithText("Synthetic Library · $library").fetchSemanticsNodes().isNotEmpty()
+                }
+            }
             compose.onNodeWithText("Close").performClick()
             compose.onNodeWithTag("summary-family").performScrollTo().performClick()
             compose.onNodeWithText("Family B").performClick()

@@ -153,6 +153,21 @@ class StoreTest {
         }
     }
 
+    @Test fun `changing body consent keeps sender-only history`() {
+        sharer().use { db ->
+            db.updateSettings(db.settings.copy(sms = true, smsAllSenders = true, telegram = true), source)
+            val sms = Event(0, Kind.SMS, now, sender = "Library", body = "Book available")
+            val metadata = db.append(source, sms, now)
+            db.updateSettings(db.settings.copy(smsBodies = true), source)
+            val withBody = db.append(source, sms, now)
+            assertEquals(listOf(metadata, withBody), db.batch(source, 0, now).events)
+            db.updateSettings(db.settings.copy(smsBodies = false), source)
+            assertEquals(listOf(metadata), db.batch(source, 0, now).events)
+            assertNull(metadata.body)
+            assertEquals(1L, db.pendingTelegram())
+        }
+    }
+
     @Test fun `narrowing all senders withdraws excluded SMS and their queued copies`() {
         sharer().use { db ->
             db.updateSettings(db.settings.copy(sms = true, smsAllSenders = true, telegram = true), source)

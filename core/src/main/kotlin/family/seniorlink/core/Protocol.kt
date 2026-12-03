@@ -187,13 +187,24 @@ object SmsPolicy {
     fun permits(sender: String, settings: Settings): Boolean = sender.isNotBlank() &&
         (settings.smsAllSenders || normalize(sender) in selected(settings.smsSenders))
 
-    // Defense in depth in addition to explicit body sharing consent.
+    private val secretWord = Regex(
+        """(?i)\b(?:otp|verification|verify|password|passcode|security code|pin|overovac\w*|ověřovac\w*|heslo)\b""",
+    )
+    private val numericCredential = Regex(
+        """(?i)\b((?:verification code|security code|passcode|otp|pin)\s*(?:is\s+|[:=]\s*)?)\d{4,8}(?![\w-])""",
+    )
+    private val referenceOrNumber = Regex(
+        """(?i)\b(?:order|invoice|appointment)\s*(?:#|number\s+|no\.\s*)\s*\d{4,8}\b""" +
+            """|\b(?:19|20)\d{2}-\d{2}-\d{2}\b|\b\d{1,2}([./])\d{1,2}\1(?:19|20)\d{2}\b|\b\d{4,8}\b""",
+    )
+
     fun safeBody(text: String): String {
-        val sensitive = Regex(
-            "(?i)\\b(otp|verification|verify|password|passcode|security code|pin|overovac|ověřovac|heslo)\\b|\\b\\d{4,8}\\b",
-        )
-        return if (sensitive.containsMatchIn(text)) "[Sensitive-looking message body withheld]"
-        else text.take(2000)
+        // If a credential has no identifiable numeric boundary, preserve the existing whole-body protection.
+        if (secretWord.containsMatchIn(numericCredential.replace(text, ""))) return "[Sensitive-looking message body withheld]"
+        val masked = numericCredential.replace(text) { it.groupValues[1] + "[code withheld]" }
+        return referenceOrNumber.replace(masked) { match ->
+            if (match.value.all(Char::isDigit)) "[Number withheld]" else match.value
+        }.take(2000)
     }
 }
 

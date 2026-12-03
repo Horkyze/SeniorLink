@@ -80,7 +80,7 @@ class Store(context: Context, name: String = "seniorlink") : SQLiteOpenHelper(co
             localEvents(localId).forEach { event ->
                 val withdraw = !next.allows(event.kind) ||
                     (event.kind == Kind.WEARABLE && old.wearableAddress != next.wearableAddress) ||
-                    (event.kind == Kind.SMS && (old.smsBodies != next.smsBodies || !SmsPolicy.permits(event.sender.orEmpty(), next)))
+                    (event.kind == Kind.SMS && ((event.body != null && !next.smsBodies) || !SmsPolicy.permits(event.sender.orEmpty(), next)))
                 if (withdraw) db.delete("events", "source=? AND sequence=?", arrayOf(localId, event.sequence.toString()))
             }
             if (!next.telegram || old.telegramChat != next.telegramChat) db.delete("telegram", null, null)

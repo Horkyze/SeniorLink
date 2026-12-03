@@ -25,7 +25,7 @@ class SmsReceiver : BroadcastReceiver() {
                 val text = messages.joinToString("") { it.messageBody.orEmpty() }
                 app.record(Event(
                     0, Kind.SMS, System.currentTimeMillis(), sender = sender.take(100),
-                    body = if (settings.smsBodies) SmsPolicy.safeBody(text) else null,
+                    body = if (settings.smsBodies) text else null,
                 ), session)
             } finally {
                 pending.finish()

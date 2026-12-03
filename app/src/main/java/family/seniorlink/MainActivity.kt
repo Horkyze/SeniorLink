@@ -287,7 +287,7 @@ private fun SharingSettings(state: ScreenState, saving: Boolean, telegramStatus:
         if (draft.sms) {
             SmsSenderSettings(draft, !saving, change, model::message)
             Toggle("Also share SMS message bodies", draft.smsBodies, { change(draft.copy(smsBodies = it)) }, !saving,
-                "Bodies can contain private conversations and banking details. Likely codes are withheld, but filtering cannot detect every secret.")
+                "Shared text may contain private information. Likely codes and some numbers are hidden. Some sensitive messages are withheld in full.")
         }
     }
     WearableSettings(draft, !saving, model.wearableScanner, change)

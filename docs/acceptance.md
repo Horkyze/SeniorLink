@@ -173,7 +173,11 @@ The emulator tests do not establish manufacturer-specific battery behavior.
   back to Selected senders and check that newly excluded SMS disappear from the
   sharing phone and stop reaching caregivers. Check Pause in both modes.
 - With bodies disabled, only sender/timestamp should be stored and shared.
-- With bodies enabled, test a benign body and a likely verification code.
+- In the caregiver inbox, check that two SMS from the same sender both appear.
+  Test the first-open Contacts prompt, matching and unknown numbers, and
+  reopening after denying permission or switching contact names off.
+- With bodies enabled, test a normal date, an order reference, text around a
+  likely numeric code and a message that must be withheld in full.
   Do not treat the heuristic as complete protection.
 - Configure a test-only Telegram channel on the sharing phone, grant bot posting
   permission, and explicitly send a test. Confirm only the sharing phone posts.

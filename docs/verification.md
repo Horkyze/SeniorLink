@@ -1,5 +1,37 @@
 # Verification
 
+## Release packaging for 0.1.17 (3 December 2026)
+
+- The APK reports version 0.1.17 and version code 18. All 46 core and 99 Android
+  JVM tests passed. Lint reported zero errors and 17 warnings.
+- The 0.1.16 baseline matched the published APK digest. Updated a caregiver
+  installation in place on an Android 17 ARM64 emulator. Its saved settings
+  file matched before and after the upgrade. Denied the first-open Contacts
+  request and reopened Messages. The inbox opened with names off and no
+  repeated prompt.
+- With permission granted in a separate emulator profile, the caregiver inbox
+  test verified the default-on switch, a synthetic contact name beside its
+  number, and an explicit off choice surviving an inbox close and reopen.
+- Both APKs passed signature verification with certificate SHA-256
+  `7e4f9088dfb6e1a7175ed42dc7a9d1f32717a21d28165cead7b6adfa04cbc302`.
+  The 12 native libraries matched 0.1.16 byte for byte. The ABI and alignment
+  checks passed. The seven archive parts reconstructed the tested APK with SHA-256
+  `432f363652ab13892c5f7ec051d8f4a9d460f744e7f7fb26fa2368656dd4606f`.
+
+### SMS text and contact names (feature build, 3 December 2026)
+
+- All 46 core and 99 Android JVM tests passed. The text-policy tests cover dates,
+  invoice references, ambiguous numbers, numeric verification codes and complete
+  withholding for an unrecognized password format. The storage test confirms
+  sender-only records survive changes to body sharing.
+- On the Android 17 ARM64 emulator, the caregiver inbox test used two synthetic
+  family phones and a local contact. It checked individual entries from repeated
+  senders, live arrival, opening a conversation, displaying and hiding a contact
+  name after granting Contacts permission, phone selection and removal.
+- Debug APK and instrumentation builds passed. Lint reported zero errors and 17
+  warnings. APK native packaging checks passed and the signature matched the
+  published 0.1.16 certificate. Physical two-phone delivery was not exercised.
+
 ## Release packaging for 0.1.16 (28 November 2026)
 
 - The APK reports version 0.1.16 and version code 17. All 46 core and 98
