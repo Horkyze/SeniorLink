@@ -206,6 +206,27 @@ class Store(context: Context, name: String = "seniorlink") : SQLiteOpenHelper(co
         }
     }
 
+    /** A fresh snapshot of the selected phone, independent of dashboard limits. */
+    @Synchronized internal fun exportEvents(source: String, localId: String, kinds: Set<Kind>,
+        now: Long = System.currentTimeMillis()): List<Event> {
+        val allowed = when (settings.role) {
+            Role.SHARER -> source == localId
+            Role.CAREGIVER -> approved(source)
+            Role.UNSET -> false
+        }
+        require(allowed) { "Phone is unavailable" }
+        val selected = kinds.filter { settings.role == Role.CAREGIVER || settings.allows(it) }
+        if (selected.isEmpty()) return emptyList()
+        val placeholders = selected.joinToString(",") { "?" }
+        val args = arrayOf(source, (now - RETENTION_MS).toString()) + selected.map { it.name }
+        return readableDatabase.rawQuery(
+            "SELECT json FROM events WHERE source=? AND storedAt>=? AND kind IN ($placeholders) " +
+                "ORDER BY occurredAt,sequence", args,
+        ).use { cursor -> buildList {
+            while (cursor.moveToNext()) add(Wire.json.decodeFromString<Event>(cursor.getString(0)))
+        } }
+    }
+
     /** Counts use all retained records, independent of the limited mixed dashboard feed. */
     @Synchronized fun activityDay(source: String, date: LocalDate, kind: Kind? = null, limit: Int = 0,
         now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): ActivityDay {

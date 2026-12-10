@@ -33,6 +33,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.core.content.ContextCompat
 import family.seniorlink.core.*
 import family.seniorlink.mailbox.MailboxSettings
+import family.seniorlink.export.ExportDialog
 import family.seniorlink.data.StoredEvent
 import family.seniorlink.location.LocationContent
 import kotlinx.coroutines.launch
@@ -91,6 +92,9 @@ internal fun SeniorScreen(model: MainViewModel, updates: UpdateViewModel) {
     val peerStatus by model.app.peerStatus.collectAsStateWithLifecycle()
     val wearableState by model.app.wearableState.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var exportSource by rememberSaveable { mutableStateOf<String?>(null) }
+    var exportPhone by rememberSaveable { mutableStateOf("") }
+    val exporting by model.exporting.collectAsStateWithLifecycle()
     var updatesSource by rememberSaveable { mutableStateOf<String?>(null) }
     var locationSource by rememberSaveable { mutableStateOf<String?>(null) }
     var locationSequence by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -148,14 +152,22 @@ internal fun SeniorScreen(model: MainViewModel, updates: UpdateViewModel) {
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     when (tab) {
-                        0 -> DailyDashboard(state, wearableState, activity, summarySource,
-                            onSource = selectSource, onDay = model.activityBrowser::date, onToday = model.activityBrowser::today,
-                            onOpen = model.activityBrowser::open, running = running,
-                            onLatest = model.activityBrowser::openLatest,
-                            enabled = enabledRole == state.settings.role,
-                            status = if (state.settings.role == Role.SHARER) monitorStatus else peerStatus[summarySource].orEmpty(),
-                            locationDeferred = locationDeferred, onCheckIn = model::checkIn,
-                            messagesTile = { key(family?.id) { MessagesTile(model.app.store, family) } })
+                        0 -> {
+                            DailyDashboard(state, wearableState, activity, summarySource,
+                                onSource = selectSource, onDay = model.activityBrowser::date, onToday = model.activityBrowser::today,
+                                onOpen = model.activityBrowser::open, running = running,
+                                onLatest = model.activityBrowser::openLatest,
+                                enabled = enabledRole == state.settings.role,
+                                status = if (state.settings.role == Role.SHARER) monitorStatus else peerStatus[summarySource].orEmpty(),
+                                locationDeferred = locationDeferred, onCheckIn = model::checkIn,
+                                messagesTile = { key(family?.id) { MessagesTile(model.app.store, family) } })
+                            if (summarySource != null) OutlinedButton(onClick = {
+                                exportPhone = if (state.settings.role == Role.SHARER) "This phone" else family?.name.orEmpty()
+                                exportSource = summarySource
+                            }, enabled = !exporting, modifier = Modifier.fillMaxWidth()) {
+                                Text(if (exporting) "Saving export…" else "Export data")
+                            }
+                        }
                         1 -> LocationContent(mapState, running, locationSource, locationSequence,
                             onSettings = { tab = 3 },
                             onSelectLocation = { scope.launch { scroll.animateScrollTo(0) } })
@@ -196,6 +208,7 @@ internal fun SeniorScreen(model: MainViewModel, updates: UpdateViewModel) {
             }
         }
     }
+    exportSource?.let { ExportDialog(model, it, exportPhone) { exportSource = null } }
     ActivityDetails(state, activity, summarySource, model.activityBrowser) { stored ->
         model.inspectLocation(stored)
         locationSource = stored.source
@@ -204,7 +217,7 @@ internal fun SeniorScreen(model: MainViewModel, updates: UpdateViewModel) {
         tab = 1
     }
     ConnectionDialog(model)
-    if (state.ready && state.message == null && pairingState.step == PairingStep.IDLE && !activity.request.showing) {
+    if (state.ready && exportSource == null && state.message == null && pairingState.step == PairingStep.IDLE && !activity.request.showing) {
         availableUpdate?.let { UpdateDialog(it, updates::dismiss) }
     }
     state.message?.let { text ->

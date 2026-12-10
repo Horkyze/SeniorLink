@@ -32,6 +32,29 @@ class StoreTest {
         addPeer(source, "Grandfather", caregiver)
     }
 
+    @Test fun `export reads retained selected history for only the authorized source`() {
+        val checkIns = setOf(Kind.CHECK_IN)
+        inbox().use { db ->
+            db.addPeer(brother, "Other", caregiver)
+            val events = (1L..122L).map { Event(it, if (it == 2L) Kind.UNLOCK else Kind.CHECK_IN, now + it) }
+            events.chunked(Wire.PAGE_SIZE).forEach { page ->
+                db.commit(Batch(source = source, through = page.last().sequence, latest = 122, earliest = 1, events = page), now)
+            }
+            db.commit(Batch(source = brother, through = 1, latest = 1, earliest = 1, events = events.take(1)), now)
+            assertEquals(events.filter { it.kind == Kind.CHECK_IN }, db.exportEvents(source, caregiver, checkIns, now))
+            assertTrue(db.exportEvents(source, caregiver, checkIns, now + Store.RETENTION_MS + 1).isEmpty())
+            db.removePeer(source)
+            assertThrows(IllegalArgumentException::class.java) { db.exportEvents(source, caregiver, checkIns, now) }
+        }
+        sharer().use { db ->
+            db.append(source, Event(0, Kind.UNLOCK, now), now)
+            assertEquals(1, db.exportEvents(source, source, setOf(Kind.UNLOCK), now).size)
+            assertThrows(IllegalArgumentException::class.java) { db.exportEvents(caregiver, source, checkIns, now) }
+            db.updateSettings(db.settings.copy(unlock = false), source)
+            assertTrue(db.exportEvents(source, source, setOf(Kind.UNLOCK), now).isEmpty())
+        }
+    }
+
     @Test fun `phone battery survives busy feed and withdrawal removes battery and queue only`() {
         sharer().use { db ->
             val event = Event(0, Kind.PHONE_BATTERY, now, phoneBattery = PhoneBattery(42, true))

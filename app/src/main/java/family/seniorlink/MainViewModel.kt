@@ -2,11 +2,14 @@ package family.seniorlink
 
 import android.app.Application
 import android.content.Intent
+import android.net.Uri
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import family.seniorlink.core.*
 import family.seniorlink.data.StoredEvent
+import family.seniorlink.export.*
+import java.time.ZoneId
 import family.seniorlink.monitor.MonitorService
 import family.seniorlink.monitor.BackgroundRecovery
 import family.seniorlink.net.Telegram
@@ -283,6 +286,39 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val result = Telegram.send(token, app.store.settings.telegramChat, "SeniorLink test — Telegram is configured.")
         app.telegramStatus.value = result.status
         message(result.status)
+    }
+
+    val exporting = MutableStateFlow(false)
+
+    internal suspend fun hasSavedExport(source: String, selected: Set<ExportData>): Boolean = withContext(Dispatchers.IO) {
+        val events = app.store.exportEvents(source, app.publicId, selected.map { it.kind }.toSet())
+        hasExportData(events, selected)
+    }
+
+    internal fun saveExport(uri: Uri, source: String, phone: String, selected: Set<ExportData>, pdf: Boolean) {
+        if (!exporting.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    require(uri.scheme == "content")
+                    // Re-read after the picker. Retention, pairing or sharing choices may have changed.
+                    val events = app.store.exportEvents(source, app.publicId, selected.map { it.kind }.toSet())
+                    if (!hasExportData(events, selected)) return@withContext "The selected history is no longer available."
+                    checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).use { output ->
+                        if (pdf) writeHeartReport(events, phone, ZoneId.systemDefault(), output)
+                        else output.bufferedWriter(Charsets.UTF_8).use { writeHistoryCsv(events, selected, it) }
+                    }
+                    if (pdf) "Heart-rate PDF saved." else "CSV saved."
+                }
+                message(result)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                message("Export could not be saved. Check the phone and destination, then try again.")
+            } finally {
+                exporting.value = false
+            }
+        }
     }
 
     fun message(text: String?) { screen.update { it.copy(message = text) } }

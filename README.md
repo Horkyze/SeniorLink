@@ -6,8 +6,8 @@ Caregivers open the same app on their own phones to see check-ins, recent phone
 activity, locations, incoming SMS and readings from compatible wearables. Updates
 travel over an encrypted phone-to-phone connection; you don't need to run a server.
 
-**[Download the Android app](https://github.com/Horkyze/SeniorLink/releases/tag/v0.1.17)**
-· [Release notes](docs/releases/v0.1.17.md)
+**[Download the Android app](https://github.com/Horkyze/SeniorLink/releases/tag/v0.1.18)**
+· [Release notes](docs/releases/v0.1.18.md)
 · [Wearable setup](docs/wearables.md)
 · [Build from source](#building-and-contributing)
 
@@ -20,7 +20,14 @@ independently on their own phones.
 This is an early **family pilot**, not a medical device or emergency-response
 service. It does not send emergency alerts or guarantee continuous monitoring.
 
-## What's new in 0.1.17
+## What's new in 0.1.18
+
+Open **Updates → Export data** to save selected history as a CSV or create a
+heart-rate PDF for a cardiologist. The PDF summarizes each wearable and charts
+only days with saved heart-rate readings. Update the phone you want to export
+from. [How to export saved data](#export-saved-data).
+
+### Previous caregiver inbox improvements (0.1.17)
 
 The caregiver inbox shows each shared SMS, newest first. Contact names are on by
 default. Open **Updates → Messages** and allow Contacts to see a matching name
@@ -123,7 +130,7 @@ the selected wearable exposes standard Bluetooth battery data; otherwise it show
 **Unknown**. One wearable is selected per sharing phone; caregivers can switch
 between family phones. Physical Galaxy Fit3 battery support is still unverified.
 
-Version 0.1.17 uses sync protocol 3 and can sync directly with 0.1.7–0.1.16. All paired
+Version 0.1.18 uses sync protocol 3 and can sync directly with 0.1.7–0.1.17. All paired
 phones must use **0.1.7 or newer**; 0.1.6 and older cannot sync with these versions. The
 published APK uses the same signing key as earlier releases; update in place to
 preserve identity, pairing and history.
@@ -134,7 +141,7 @@ You need **Android 8.0 or newer** on the sharing phone and every caregiver phone
 Both roles use the same APK (the Android installation file).
 
 1. **Install SeniorLink on each phone.** Open the release page above, download
-   **SeniorLink-0.1.17-debug.apk** from **Assets**, and open it.
+   **SeniorLink-0.1.18-debug.apk** from **Assets**, and open it.
    Android may ask you to allow installation from the browser or file app.
 2. **Choose each phone's role.** Your family member chooses **Share my information**;
    everyone receiving updates chooses **I'm a caregiver**. New sharing setups select
@@ -168,9 +175,9 @@ when a sharing phone is connected. Turn it off to pause background receiving;
 opening the caregiver app still fetches updates. This does not collect any of
 the caregiver's own information.
 
-**Updating an existing installation?** Install 0.1.17. It can sync directly with
-0.1.7–0.1.16, but paired phones running 0.1.6 or older must also be updated. The published
-APK uses the same signing key as versions 0.1.0–0.1.16, so install it as an update
+**Updating an existing installation?** Install 0.1.18. It can sync directly with
+0.1.7–0.1.17, but paired phones running 0.1.6 or older must also be updated. The published
+APK uses the same signing key as versions 0.1.0–0.1.17, so install it as an update
 without uninstalling to keep pairing and history. Versions 0.1.3 onward check for
 updates when opened; 0.1.5 onward also offers **Settings → App updates → Check for updates**.
 If an older version's direct download is blocked, open the release page above
@@ -195,6 +202,27 @@ Open **Updates** for the daily summary, **Location** for the map and **Wearable*
 for wearable readings. Select a family phone and date, then tap a daily group to
 inspect recorded updates. Tap a record to expand its details. Always check the
 timestamps: saved information may be old.
+
+### Export saved data
+
+On either phone, open **Updates → Export data** below the daily groups. On a
+caregiver phone, first select the family phone at the top of Updates.
+
+- **Save heart-rate PDF** creates a report for the cardiologist from all retained
+  heart-rate intervals for that phone. Each wearable has its own overview with
+  the reading count, minimum, maximum and average weighted by reading count.
+  Daily plots show the interval ranges and means at their last receipt time in
+  the exporting phone’s time zone. Days without readings are omitted. If there
+  are no heart-rate readings at all, the app explains this before opening the
+  file picker.
+- **Save CSV** exports the checked categories. Heart rate is selected initially.
+  You can also choose other wearable data, phone battery, check-ins, unlocks,
+  location and messages. Wearable rows preserve the saved interval statistics
+  and first and last receipt times. CSV timestamps use UTC.
+
+Choose **Downloads** or another destination in Android’s file picker. Saved
+copies stay there independently of the app’s seven-day retention and sharing
+settings. A caregiver can export only history already received on that phone.
 
 ### Choose which SMS to share
 
@@ -405,7 +433,7 @@ also be restored without an Android toolchain using Python 3:
 python3 scripts/unpack-pilot.py
 ```
 
-This reconstructs and checksum-verifies `dist/SeniorLink-0.1.17-debug.apk`.
+This reconstructs and checksum-verifies `dist/SeniorLink-0.1.18-debug.apk`.
 The archive parts are not themselves installable. Full APKs, signing material and
 build output remain ignored. CI builds an APK and uploads test reports; it does
 not publish a release automatically.

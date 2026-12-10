@@ -1,5 +1,34 @@
 # Verification
 
+## Release packaging for 0.1.18 (10 December 2026)
+
+- The APK reports version 0.1.18 and version code 19. All 46 core and 103 Android
+  JVM tests passed. Lint reported zero errors and 17 warnings.
+- Updated the published 0.1.17 APK in place on an Android 17 ARM64 emulator.
+  Its caregiver settings and database containing two synthetic peers and 90
+  events matched byte for byte immediately before and after the install.
+- The APK passed signature and alignment checks. Its signer matched 0.1.17,
+  and all 12 packaged native libraries matched byte for byte. Restoring the APK
+  from the seven archive parts reproduced SHA-256
+  `2ae411de8cb009c6ec89bb7884d8e38c74b9c93698dedb58d7f5d0eae466aa91`.
+
+## CSV and heart-rate PDF exports (feature build, 10 December 2026)
+
+- All 46 core and 103 Android JVM tests passed. Export tests cover source and
+  category selection, withdrawal, revocation, retention, weighted means, CSV
+  escaping and spreadsheet formula prefixes. Lint finished with zero errors
+  and 17 warnings. The debug APK passed signature and native alignment checks.
+- Used Android’s Downloads picker from **Updates → Export data** in a separate
+  caregiver profile on an Android 17 ARM64 emulator. A synthetic four-day
+  fixture contained 88 heart-rate intervals, one phone battery event and one
+  SMS. Selecting heart rate and phone battery produced exactly 89 CSV rows
+  with 264 heart-rate readings represented and no SMS columns.
+- Rendered and inspected both pages of the saved A4 PDF. It showed only the
+  four recorded days, with interval ranges and means, a 57–103 bpm overall
+  range and a 77.7 bpm weighted mean. Selecting a second phone with no data
+  showed the empty-state message before the picker. This check used synthetic
+  data and did not exercise a physical wearable.
+
 ## Release packaging for 0.1.17 (3 December 2026)
 
 - The APK reports version 0.1.17 and version code 18. All 46 core and 99 Android
