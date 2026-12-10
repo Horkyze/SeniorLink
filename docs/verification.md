@@ -1,5 +1,30 @@
 # Verification
 
+## Release packaging for 0.1.19 (10 December 2026)
+
+- The APK reports version 0.1.19 and version code 20. All 46 core and 105 Android
+  JVM tests passed. Lint reported zero errors and 17 warnings.
+- Installed the signed APK over the published 0.1.18 APK on an Android 17 ARM64
+  emulator. The caregiver settings and database containing two synthetic peers
+  and 112 events matched byte for byte before and after the update.
+- The APK passed signature and alignment checks. Its signer and all 12 native
+  libraries matched 0.1.18. Restoring the APK from all seven archive parts
+  reproduced SHA-256 `2a7a75895f6d069d343b557c33d8fecfed1e411e22ef5f7a1634b57c3cadaccd`.
+
+## Report ranges, monthly averages and all-days CSV (feature build, 10 December 2026)
+
+- All 46 core and 105 Android JVM tests passed. Range and profile tests cover
+  inclusive local dates, a 25-hour day, the repeated clock hour, unequal sample
+  counts and hours with no readings.
+- On an Android 17 ARM64 emulator, exported synthetic history spanning five
+  observation dates in November and December. The all-dates PDF showed both
+  monthly charts for each month. Selecting 4 through 7 December reduced the
+  PDF to the two recorded days and 44 intervals in that range. Rendered and
+  inspected all four full-report pages and both range-report pages.
+- With that same PDF range selected, the default CSV contained all 112 saved
+  records, including every wearable interval from all five observation dates,
+  the phone battery event and the SMS.
+
 ## Release packaging for 0.1.18 (10 December 2026)
 
 - The APK reports version 0.1.18 and version code 19. All 46 core and 103 Android

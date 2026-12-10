@@ -4,6 +4,9 @@ import family.seniorlink.core.*
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.StringWriter
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 class HistoryExportTest {
     private val heart = WearableMetricSummary(WearableMetric.HEART_RATE, 1000, 2000, 3, 60.0, 90.0, 75.0, 90.0)
@@ -35,6 +38,36 @@ class HistoryExportTest {
             "49.0,-90.0,12.0", "UNLOCK", "CHECK_IN", "PHONE_BATTERY").forEach { assertTrue(it, it in content) }
         assertFalse("HEART_RATE" in content)
         assertFalse("false" in content)
+    }
+
+    @Test fun reportUsesInclusiveLocalReceiptDaysAcrossClockChange() {
+        val zone = ZoneId.of("Europe/Bratislava")
+        val date = LocalDate.of(2026, 10, 25)
+        val period = HeartReportPeriod(zone, date, date)
+        val start = date.atStartOfDay(zone).toInstant().toEpochMilli()
+        val end = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val history = listOf(start - 1, start, end - 1, end).mapIndexed { i, at ->
+            Event(i + 1L, Kind.WEARABLE, at + 120_000L, wearable = WearableSummary("Example",
+                listOf(heart.copy(firstAt = at - 1000, lastAt = at))))
+        }
+        assertEquals(listOf(2L, 3L), history.filter(period::includesHeart).map { it.sequence })
+        assertEquals(history, history.filter(HeartReportPeriod(zone)::includesHeart))
+        assertEquals(5, StringWriter().also { writeHistoryCsv(history, ExportData.entries.toSet(), it) }
+            .toString().trimEnd().lines().size)
+    }
+
+    @Test fun typicalHourWeightsSamplesWithinDayAndEqualDaysAcrossMonth() {
+        val zone = ZoneId.of("Europe/Bratislava")
+        fun sample(time: String, mean: Double, count: Int): WearableMetricSummary {
+            val at = Instant.parse(time).toEpochMilli()
+            return heart.copy(firstAt = at, lastAt = at, minimum = mean, maximum = mean,
+                average = mean, latest = mean, count = count)
+        }
+        val days = listOf(
+            listOf(sample("2026-10-25T00:10:00Z", 60.0, 3), sample("2026-10-25T01:10:00Z", 100.0, 1)),
+            listOf(sample("2026-10-26T01:30:00Z", 90.0, 12), sample("2026-10-26T02:05:00Z", 65.0, 1)),
+        )
+        assertEquals(mapOf(2 to 80.0, 3 to 65.0), averageDay(days, zone))
     }
 
     @Test fun noHeartDataAndUnequalIntervals() {

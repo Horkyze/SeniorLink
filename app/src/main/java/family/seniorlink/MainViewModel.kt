@@ -9,7 +9,6 @@ import androidx.lifecycle.viewModelScope
 import family.seniorlink.core.*
 import family.seniorlink.data.StoredEvent
 import family.seniorlink.export.*
-import java.time.ZoneId
 import family.seniorlink.monitor.MonitorService
 import family.seniorlink.monitor.BackgroundRecovery
 import family.seniorlink.net.Telegram
@@ -290,25 +289,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val exporting = MutableStateFlow(false)
 
-    internal suspend fun hasSavedExport(source: String, selected: Set<ExportData>): Boolean = withContext(Dispatchers.IO) {
+    private fun exportEvents(source: String, selected: Set<ExportData>, period: HeartReportPeriod?): List<Event> {
         val events = app.store.exportEvents(source, app.publicId, selected.map { it.kind }.toSet())
-        hasExportData(events, selected)
+        return if (period == null) events else events.filter(period::includesHeart)
     }
 
-    internal fun saveExport(uri: Uri, source: String, phone: String, selected: Set<ExportData>, pdf: Boolean) {
+    internal suspend fun hasSavedExport(source: String, selected: Set<ExportData>, period: HeartReportPeriod?): Boolean =
+        withContext(Dispatchers.IO) { hasExportData(exportEvents(source, selected, period), selected) }
+
+    internal fun saveExport(uri: Uri, source: String, phone: String, selected: Set<ExportData>, period: HeartReportPeriod?) {
         if (!exporting.compareAndSet(false, true)) return
         viewModelScope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
                     require(uri.scheme == "content")
                     // Re-read after the picker. Retention, pairing or sharing choices may have changed.
-                    val events = app.store.exportEvents(source, app.publicId, selected.map { it.kind }.toSet())
+                    val events = exportEvents(source, selected, period)
                     if (!hasExportData(events, selected)) return@withContext "The selected history is no longer available."
                     checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).use { output ->
-                        if (pdf) writeHeartReport(events, phone, ZoneId.systemDefault(), output)
+                        if (period != null) writeHeartReport(events, phone, period, output)
                         else output.bufferedWriter(Charsets.UTF_8).use { writeHistoryCsv(events, selected, it) }
                     }
-                    if (pdf) "Heart-rate PDF saved." else "CSV saved."
+                    if (period != null) "Heart-rate PDF saved." else "CSV saved."
                 }
                 message(result)
             } catch (e: CancellationException) {
